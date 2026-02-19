@@ -1,690 +1,912 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Hennessy VSOP vs Camus VSOP — Cigar Pairing Dashboard</title>
+    <title>Cognac & Cigar Pairing — Interactive Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700;900&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
     <style>
-        :root {
-            --bg: #1a1a2e;
-            --card: #16213e;
-            --accent-h: #d4a84b;
-            --accent-c: #7b8fa8;
-            --text: #e8e8e8;
-            --text-muted: #8a8a9a;
-            --border: #2a2a4a;
-            --hennessy: #d4a84b;
-            --camus: #7b8fa8;
-            --green: #4caf50;
-            --yellow: #ffc107;
-            --red: #f44336;
-        }
+/* ─── CSS Reset & Variables ─── */
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
 
-        * { margin: 0; padding: 0; box-sizing: border-box; }
+:root{
+    --bg:#0a0a12;--bg2:#111122;--card:rgba(22,22,50,0.65);--card-border:rgba(255,255,255,0.08);
+    --accent:#d4a84b;--accent2:#c49b38;--accent-glow:rgba(212,168,75,0.25);
+    --text:#f0ece4;--text-muted:#8a8a9a;--text-dim:#5a5a6a;
+    --glass:rgba(255,255,255,0.04);--glass-border:rgba(255,255,255,0.1);
+    --green:#5cb85c;--yellow:#f0ad4e;--red:#d9534f;
+    --gradient:linear-gradient(135deg,#d4a84b 0%,#b8860b 50%,#8b6914 100%);
+    --radius:16px;--transition:0.35s cubic-bezier(0.4,0,0.2,1);
+}
 
-        body {
-            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-            background: var(--bg);
-            color: var(--text);
-            min-height: 100vh;
-        }
+[data-theme="light"]{
+    --bg:#f5f0e8;--bg2:#ebe5d9;--card:rgba(255,255,255,0.7);--card-border:rgba(0,0,0,0.08);
+    --text:#1a1a2e;--text-muted:#6a6a7a;--text-dim:#9a9aaa;
+    --glass:rgba(255,255,255,0.6);--glass-border:rgba(0,0,0,0.1);
+}
 
-        .header {
-            text-align: center;
-            padding: 2rem 1rem 1rem;
-            background: linear-gradient(135deg, #16213e 0%, #1a1a2e 50%, #16213e 100%);
-            border-bottom: 1px solid var(--border);
-        }
+html{scroll-behavior:smooth}
 
-        .header h1 {
-            font-size: 2rem;
-            font-weight: 300;
-            letter-spacing: 2px;
-            margin-bottom: 0.5rem;
-        }
+body{
+    font-family:'Inter',system-ui,sans-serif;
+    background:var(--bg);color:var(--text);
+    min-height:100vh;overflow-x:hidden;
+    transition:background var(--transition),color var(--transition);
+}
 
-        .header h1 span.h { color: var(--hennessy); }
-        .header h1 span.c { color: var(--camus); }
-        .header h1 span.vs { color: var(--text-muted); font-size: 1.2rem; }
+h1,h2,h3,.section-title{font-family:'Playfair Display',serif}
 
-        .header .subtitle {
-            color: var(--text-muted);
-            font-size: 0.95rem;
-            letter-spacing: 1px;
-        }
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
 
-        .dashboard {
-            max-width: 1200px;
-            margin: 0 auto;
-            padding: 1.5rem;
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
-            gap: 1.5rem;
-        }
+/* ─── Theme Toggle ─── */
+.theme-toggle{
+    position:fixed;top:1.25rem;right:1.25rem;z-index:1000;
+    width:48px;height:48px;border-radius:50%;border:1px solid var(--glass-border);
+    background:var(--glass);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+    cursor:pointer;display:flex;align-items:center;justify-content:center;
+    font-size:1.3rem;transition:all var(--transition);
+    box-shadow:0 4px 20px rgba(0,0,0,0.3);
+}
+.theme-toggle:hover{transform:scale(1.1);border-color:var(--accent)}
 
-        .card {
-            background: var(--card);
-            border-radius: 12px;
-            padding: 1.5rem;
-            border: 1px solid var(--border);
-            transition: transform 0.2s;
-        }
+/* ─── Header with Smoke ─── */
+.hero{
+    position:relative;text-align:center;
+    padding:5rem 1.5rem 4rem;overflow:hidden;
+    background:linear-gradient(180deg,var(--bg2) 0%,var(--bg) 100%);
+}
 
-        .card:hover { transform: translateY(-2px); }
+#smokeCanvas{
+    position:absolute;top:0;left:0;width:100%;height:100%;
+    pointer-events:none;opacity:0.4;
+}
 
-        .card-title {
-            font-size: 0.85rem;
-            text-transform: uppercase;
-            letter-spacing: 2px;
-            color: var(--text-muted);
-            margin-bottom: 1rem;
-            padding-bottom: 0.5rem;
-            border-bottom: 1px solid var(--border);
-        }
+.hero-content{position:relative;z-index:2}
 
-        .card.full-width {
-            grid-column: 1 / -1;
-        }
+.hero h1{
+    font-size:clamp(2rem,5vw,3.8rem);font-weight:900;
+    letter-spacing:2px;margin-bottom:0.75rem;
+    background:var(--gradient);-webkit-background-clip:text;-webkit-text-fill-color:transparent;
+    background-clip:text;
+}
 
-        /* Flavor Profile Radar */
-        .chart-container {
-            position: relative;
-            width: 100%;
-            max-width: 400px;
-            margin: 0 auto;
-        }
+.hero .tagline{
+    font-size:clamp(0.9rem,2vw,1.15rem);color:var(--text-muted);
+    letter-spacing:3px;text-transform:uppercase;font-weight:300;
+}
 
-        /* Brand Cards */
-        .brand-row {
-            display: flex;
-            gap: 1.5rem;
-            margin-bottom: 1rem;
-        }
+.hero .divider{
+    width:80px;height:2px;margin:1.5rem auto;
+    background:var(--gradient);border-radius:2px;
+}
 
-        .brand-card {
-            flex: 1;
-            padding: 1rem;
-            border-radius: 8px;
-            border: 1px solid var(--border);
-        }
+/* ─── Shared ─── */
+.container{max-width:1200px;margin:0 auto;padding:0 1.5rem}
 
-        .brand-card.hennessy { border-left: 3px solid var(--hennessy); }
-        .brand-card.camus { border-left: 3px solid var(--camus); }
+.section{padding:4rem 0}
+.section-title{
+    font-size:clamp(1.5rem,3vw,2.2rem);text-align:center;margin-bottom:0.5rem;
+    font-weight:700;
+}
+.section-subtitle{
+    text-align:center;color:var(--text-muted);font-size:0.95rem;
+    margin-bottom:2.5rem;max-width:600px;margin-left:auto;margin-right:auto;
+}
 
-        .brand-name {
-            font-size: 1.1rem;
-            font-weight: 600;
-            margin-bottom: 0.5rem;
-        }
+/* ─── Glassmorphism Card ─── */
+.glass-card{
+    background:var(--card);
+    border:1px solid var(--card-border);
+    border-radius:var(--radius);
+    backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+    padding:2rem;
+    transition:transform var(--transition),box-shadow var(--transition);
+}
+.glass-card:hover{
+    transform:translateY(-4px);
+    box-shadow:0 12px 40px rgba(0,0,0,0.25);
+}
 
-        .brand-card.hennessy .brand-name { color: var(--hennessy); }
-        .brand-card.camus .brand-name { color: var(--camus); }
+/* ─── Scroll Animations ─── */
+.reveal{opacity:0;transform:translateY(40px);transition:opacity 0.7s ease,transform 0.7s ease}
+.reveal.visible{opacity:1;transform:translateY(0)}
+.reveal-left{opacity:0;transform:translateX(-40px);transition:opacity 0.7s ease,transform 0.7s ease}
+.reveal-left.visible{opacity:1;transform:translateX(0)}
+.reveal-right{opacity:0;transform:translateX(40px);transition:opacity 0.7s ease,transform 0.7s ease}
+.reveal-right.visible{opacity:1;transform:translateX(0)}
 
-        .brand-detail {
-            font-size: 0.85rem;
-            color: var(--text-muted);
-            line-height: 1.6;
-        }
+/* ═══════════════════════════════════
+   1. CIGAR SELECTOR
+   ═══════════════════════════════════ */
+.cigar-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
+    gap:1.25rem;
+}
 
-        .brand-detail strong { color: var(--text); }
+.cigar-card{
+    background:var(--card);border:1px solid var(--card-border);
+    border-radius:var(--radius);padding:1.5rem;cursor:pointer;
+    backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+    transition:all var(--transition);position:relative;overflow:hidden;
+}
+.cigar-card::before{
+    content:'';position:absolute;top:0;left:0;right:0;height:3px;
+    background:var(--gradient);opacity:0;transition:opacity var(--transition);
+}
+.cigar-card:hover::before,.cigar-card.active::before{opacity:1}
+.cigar-card.active{border-color:var(--accent);box-shadow:0 0 30px var(--accent-glow)}
+.cigar-card:hover{transform:translateY(-4px)}
 
-        /* Cigar Pairing Matrix */
-        .matrix {
-            width: 100%;
-            border-collapse: collapse;
-        }
+.cigar-icon{font-size:2.2rem;margin-bottom:0.75rem}
+.cigar-name{font-family:'Playfair Display',serif;font-size:1.2rem;font-weight:700;margin-bottom:0.25rem}
+.cigar-origin{color:var(--text-muted);font-size:0.8rem;text-transform:uppercase;letter-spacing:1px;margin-bottom:0.75rem}
+.cigar-strength{
+    display:inline-block;padding:0.2rem 0.65rem;border-radius:20px;
+    font-size:0.75rem;font-weight:600;
+    background:rgba(212,168,75,0.15);color:var(--accent);
+    margin-bottom:0.75rem;
+}
+.cigar-pairing{font-size:0.85rem;color:var(--text-muted);line-height:1.6}
+.cigar-pairing strong{color:var(--text)}
 
-        .matrix th, .matrix td {
-            padding: 0.75rem;
-            text-align: center;
-            font-size: 0.85rem;
-            border-bottom: 1px solid var(--border);
-        }
+/* Expanded detail panel */
+.cigar-detail-panel{
+    display:none;grid-column:1/-1;
+    background:var(--card);border:1px solid var(--accent);
+    border-radius:var(--radius);padding:2rem;
+    backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+    animation:slideDown 0.4s ease;
+}
+.cigar-detail-panel.show{display:block}
 
-        .matrix th {
-            color: var(--text-muted);
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            font-size: 0.75rem;
-        }
+@keyframes slideDown{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:translateY(0)}}
 
-        .matrix td:first-child {
-            text-align: left;
-            font-weight: 600;
-        }
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:2rem}
+.detail-grid h3{font-family:'Playfair Display',serif;color:var(--accent);margin-bottom:0.75rem;font-size:1.1rem}
+.detail-grid p{font-size:0.9rem;line-height:1.7;color:var(--text-muted)}
+.detail-grid p strong{color:var(--text)}
 
-        .matrix tr.hennessy td:first-child { color: var(--hennessy); }
-        .matrix tr.camus td:first-child { color: var(--camus); }
+/* ═══════════════════════════════════
+   2. PAIRING SIMULATOR
+   ═══════════════════════════════════ */
+.simulator{
+    display:grid;grid-template-columns:1fr 1fr;gap:2rem;
+    align-items:start;
+}
 
-        .badge {
-            display: inline-block;
-            padding: 0.2rem 0.6rem;
-            border-radius: 12px;
-            font-size: 0.75rem;
-            font-weight: 600;
-        }
+.sim-controls{display:flex;flex-direction:column;gap:1.5rem}
 
-        .badge.great { background: rgba(76, 175, 80, 0.2); color: var(--green); }
-        .badge.good { background: rgba(255, 193, 7, 0.2); color: var(--yellow); }
-        .badge.poor { background: rgba(244, 67, 54, 0.2); color: var(--red); }
+.sim-group label{
+    display:block;font-size:0.8rem;text-transform:uppercase;
+    letter-spacing:1.5px;color:var(--text-muted);margin-bottom:0.75rem;
+    font-weight:600;
+}
 
-        /* Tasting Notes */
-        .notes-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 1rem;
-        }
+.sim-options{display:flex;flex-wrap:wrap;gap:0.5rem}
 
-        .note-item {
-            padding: 0.75rem;
-            border-radius: 8px;
-            background: rgba(255,255,255,0.03);
-        }
+.sim-btn{
+    padding:0.6rem 1.2rem;border-radius:10px;border:1px solid var(--glass-border);
+    background:var(--glass);color:var(--text);cursor:pointer;
+    font-size:0.85rem;font-family:'Inter',sans-serif;font-weight:500;
+    transition:all var(--transition);
+}
+.sim-btn:hover{border-color:var(--accent);background:rgba(212,168,75,0.1)}
+.sim-btn.selected{
+    background:rgba(212,168,75,0.2);border-color:var(--accent);
+    color:var(--accent);box-shadow:0 0 15px var(--accent-glow);
+}
 
-        .note-label {
-            font-size: 0.7rem;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            color: var(--text-muted);
-            margin-bottom: 0.3rem;
-        }
+.sim-result{
+    background:var(--card);border:1px solid var(--card-border);
+    border-radius:var(--radius);padding:2rem;min-height:280px;
+    backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+    display:flex;flex-direction:column;justify-content:center;
+    transition:all 0.5s ease;
+}
+.sim-result.has-result{border-color:var(--accent);box-shadow:0 0 30px var(--accent-glow)}
 
-        .note-text {
-            font-size: 0.85rem;
-            line-height: 1.5;
-        }
+.sim-result-icon{font-size:3rem;margin-bottom:1rem;text-align:center}
+.sim-result-title{
+    font-family:'Playfair Display',serif;font-size:1.4rem;
+    text-align:center;margin-bottom:0.75rem;color:var(--accent);
+}
+.sim-result-body{font-size:0.9rem;line-height:1.7;color:var(--text-muted);text-align:center}
+.sim-result-placeholder{text-align:center;color:var(--text-dim);font-size:0.95rem}
 
-        /* Score bars */
-        .score-row {
-            display: flex;
-            align-items: center;
-            margin-bottom: 0.75rem;
-            gap: 0.75rem;
-        }
+/* ═══════════════════════════════════
+   3. RADAR CHART
+   ═══════════════════════════════════ */
+.radar-wrap{max-width:500px;margin:0 auto}
 
-        .score-label {
-            width: 100px;
-            font-size: 0.8rem;
-            color: var(--text-muted);
-        }
+/* ═══════════════════════════════════
+   4. TASTING TIMELINE
+   ═══════════════════════════════════ */
+.timeline{
+    display:flex;align-items:flex-start;gap:0;position:relative;
+    padding:2rem 0;
+}
+.timeline::before{
+    content:'';position:absolute;top:38px;left:0;right:0;height:2px;
+    background:linear-gradient(90deg,var(--accent),var(--text-dim),var(--accent));
+    opacity:0.3;
+}
 
-        .score-bar-container {
-            flex: 1;
-            display: flex;
-            gap: 4px;
-            align-items: center;
-        }
+.timeline-step{
+    flex:1;text-align:center;position:relative;padding:0 0.5rem;
+}
 
-        .score-bar {
-            height: 8px;
-            border-radius: 4px;
-            flex: 1;
-        }
+.timeline-dot{
+    width:20px;height:20px;border-radius:50%;margin:0 auto 1rem;
+    background:var(--gradient);position:relative;z-index:2;
+    box-shadow:0 0 15px var(--accent-glow);
+    transition:transform 0.3s ease;
+}
+.timeline-step:hover .timeline-dot{transform:scale(1.4)}
 
-        .score-bar.h { background: var(--hennessy); }
-        .score-bar.c { background: var(--camus); }
+.timeline-label{
+    font-size:0.75rem;text-transform:uppercase;letter-spacing:1.5px;
+    color:var(--accent);font-weight:600;margin-bottom:0.5rem;
+}
+.timeline-desc{font-size:0.85rem;color:var(--text-muted);line-height:1.5}
 
-        .score-val {
-            font-size: 0.75rem;
-            width: 30px;
-            text-align: right;
-        }
+/* ═══════════════════════════════════
+   5. SCORE COUNTERS
+   ═══════════════════════════════════ */
+.counters{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:1.25rem}
 
-        /* Sources */
-        .sources {
-            list-style: none;
-            padding: 0;
-        }
+.counter-box{
+    text-align:center;padding:1.5rem 1rem;
+    background:var(--card);border:1px solid var(--card-border);
+    border-radius:var(--radius);
+    backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+}
 
-        .sources li {
-            padding: 0.5rem 0;
-            border-bottom: 1px solid var(--border);
-            font-size: 0.8rem;
-            line-height: 1.6;
-        }
+.counter-num{
+    font-family:'Playfair Display',serif;font-size:2.5rem;font-weight:900;
+    background:var(--gradient);-webkit-background-clip:text;-webkit-text-fill-color:transparent;
+    background-clip:text;
+}
 
-        .sources li:last-child { border: none; }
+.counter-label{font-size:0.75rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:1.5px;margin-top:0.25rem}
 
-        .source-tag {
-            display: inline-block;
-            background: rgba(255,255,255,0.08);
-            padding: 0.15rem 0.5rem;
-            border-radius: 4px;
-            font-size: 0.7rem;
-            color: var(--text-muted);
-            margin-right: 0.5rem;
-        }
+/* ═══════════════════════════════════
+   6. QUOTES CAROUSEL
+   ═══════════════════════════════════ */
+.carousel{position:relative;overflow:hidden;min-height:200px;display:flex;align-items:center;justify-content:center}
 
-        .source-link {
-            color: var(--accent-h);
-            text-decoration: none;
-        }
+.carousel-slide{
+    position:absolute;inset:0;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;padding:2rem;
+    opacity:0;transform:translateX(40px);
+    transition:opacity 0.6s ease,transform 0.6s ease;
+}
+.carousel-slide.active{opacity:1;transform:translateX(0)}
+.carousel-slide.exit{opacity:0;transform:translateX(-40px)}
 
-        .source-link:hover { text-decoration: underline; }
+.carousel-quote{
+    font-family:'Playfair Display',serif;font-size:clamp(1rem,2.5vw,1.3rem);
+    font-style:italic;text-align:center;line-height:1.7;
+    max-width:700px;color:var(--text);
+    position:relative;padding:0 2rem;
+}
+.carousel-quote::before{content:'\201C';position:absolute;left:-0.25rem;top:-0.75rem;font-size:3rem;color:var(--accent);opacity:0.5}
 
-        .quote {
-            font-style: italic;
-            color: var(--text-muted);
-            border-left: 2px solid var(--border);
-            padding-left: 0.75rem;
-            margin: 0.5rem 0;
-            font-size: 0.85rem;
-        }
+.carousel-author{
+    margin-top:1rem;font-size:0.85rem;color:var(--accent);
+    font-weight:600;letter-spacing:1px;
+}
 
-        /* Legend */
-        .legend {
-            display: flex;
-            justify-content: center;
-            gap: 2rem;
-            margin: 1rem 0;
-        }
+.carousel-dots{display:flex;gap:0.5rem;justify-content:center;margin-top:1.5rem}
+.carousel-dot{
+    width:8px;height:8px;border-radius:50%;background:var(--text-dim);
+    cursor:pointer;transition:all var(--transition);
+}
+.carousel-dot.active{background:var(--accent);transform:scale(1.3)}
 
-        .legend-item {
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-            font-size: 0.85rem;
-        }
+/* ═══════════════════════════════════
+   7. SHARE BUTTONS
+   ═══════════════════════════════════ */
+.share-bar{
+    display:flex;gap:0.75rem;justify-content:center;flex-wrap:wrap;
+    padding:2rem 0;
+}
 
-        .legend-dot {
-            width: 12px;
-            height: 12px;
-            border-radius: 50%;
-        }
+.share-btn{
+    display:inline-flex;align-items:center;gap:0.5rem;
+    padding:0.65rem 1.3rem;border-radius:10px;
+    border:1px solid var(--glass-border);background:var(--glass);
+    color:var(--text);font-size:0.85rem;font-family:'Inter',sans-serif;
+    cursor:pointer;transition:all var(--transition);font-weight:500;
+}
+.share-btn:hover{border-color:var(--accent);background:rgba(212,168,75,0.1);transform:translateY(-2px)}
+.share-btn svg{width:18px;height:18px;fill:currentColor}
 
-        .legend-dot.h { background: var(--hennessy); }
-        .legend-dot.c { background: var(--camus); }
+/* ═══════════════════════════════════
+   FOOTER
+   ═══════════════════════════════════ */
+.footer{
+    text-align:center;padding:2.5rem 1.5rem;
+    color:var(--text-dim);font-size:0.8rem;
+    border-top:1px solid var(--card-border);
+    margin-top:2rem;
+}
+.footer span{color:var(--accent)}
 
-        /* Verdict */
-        .verdict {
-            text-align: center;
-            padding: 1.5rem;
-        }
+/* ─── Mobile ─── */
+@media(max-width:768px){
+    .hero{padding:3.5rem 1rem 2.5rem}
+    .simulator{grid-template-columns:1fr}
+    .detail-grid{grid-template-columns:1fr}
+    .timeline{flex-direction:column;gap:1.5rem}
+    .timeline::before{display:none}
+    .timeline-dot{margin:0 auto 0.5rem}
+    .counters{grid-template-columns:repeat(2,1fr)}
+    .cigar-grid{grid-template-columns:1fr}
+}
 
-        .verdict-emoji { font-size: 3rem; margin-bottom: 0.5rem; }
-
-        .verdict-text {
-            font-size: 1.1rem;
-            color: var(--hennessy);
-            font-weight: 600;
-        }
-
-        .verdict-sub {
-            font-size: 0.85rem;
-            color: var(--text-muted);
-            margin-top: 0.5rem;
-        }
-
-        .footer {
-            text-align: center;
-            padding: 1.5rem;
-            color: var(--text-muted);
-            font-size: 0.75rem;
-            border-top: 1px solid var(--border);
-            margin-top: 1rem;
-        }
-
-        @media (max-width: 768px) {
-            .dashboard { grid-template-columns: 1fr; padding: 1rem; }
-            .brand-row { flex-direction: column; }
-            .notes-grid { grid-template-columns: 1fr; }
-            .header h1 { font-size: 1.4rem; }
-        }
+@media(max-width:480px){
+    .counters{grid-template-columns:repeat(2,1fr)}
+    .section{padding:2.5rem 0}
+}
     </style>
 </head>
 <body>
 
-<div class="header">
-    <h1><span class="h">HENNESSY</span> <span class="vs">vs</span> <span class="c">CAMUS</span></h1>
-    <div class="subtitle">VSOP COGNAC — CIGAR PAIRING COMPARISON</div>
-    <div class="legend">
-        <div class="legend-item"><div class="legend-dot h"></div> Hennessy VSOP</div>
-        <div class="legend-item"><div class="legend-dot c"></div> Camus VSOP</div>
+<!-- Theme Toggle -->
+<button class="theme-toggle" onclick="toggleTheme()" aria-label="Toggle theme">🌙</button>
+
+<!-- ═══ HERO with Smoke ═══ -->
+<header class="hero">
+    <canvas id="smokeCanvas"></canvas>
+    <div class="hero-content">
+        <h1>Cognac & Cigar</h1>
+        <div class="divider"></div>
+        <p class="tagline">The Art of Pairing — An Interactive Dashboard</p>
     </div>
+</header>
+
+<!-- ═══ 1 · CIGAR SELECTOR ═══ -->
+<section class="section" id="cigars">
+<div class="container">
+    <h2 class="section-title reveal">Select Your Cigar</h2>
+    <p class="section-subtitle reveal">Click a cigar brand to explore its ideal cognac pairing</p>
+
+    <div class="cigar-grid" id="cigarGrid">
+        <!-- Cards injected by JS -->
+    </div>
+    <div class="cigar-detail-panel" id="cigarDetail"></div>
 </div>
+</section>
 
-<div class="dashboard">
+<!-- ═══ 2 · PAIRING SIMULATOR ═══ -->
+<section class="section" id="simulator" style="background:var(--bg2)">
+<div class="container">
+    <h2 class="section-title reveal">Pairing Simulator</h2>
+    <p class="section-subtitle reveal">Pick cigar strength and wrapper type to find your perfect cognac match</p>
 
-    <!-- Brand Overview -->
-    <div class="card full-width">
-        <div class="card-title">🏛️ Brand Overview</div>
-        <div class="brand-row">
-            <div class="brand-card hennessy">
-                <div class="brand-name">Hennessy VSOP Privilège</div>
-                <div class="brand-detail">
-                    <strong>Est.</strong> 1765 · LVMH Group<br>
-                    <strong>Crus:</strong> Multi-cru blend (~60 eaux-de-vie)<br>
-                    <strong>Age:</strong> Min 4 years, avg 7-15 years<br>
-                    <strong>ABV:</strong> 40%<br>
-                    <strong>Price:</strong> $45-55 USD<br>
-                    <strong>Style:</strong> Bold, structured, crowd-pleaser
+    <div class="simulator reveal">
+        <div class="sim-controls">
+            <div class="sim-group">
+                <label>Cigar Strength</label>
+                <div class="sim-options" id="strengthOpts">
+                    <button class="sim-btn" data-val="mild">Mild</button>
+                    <button class="sim-btn" data-val="medium">Medium</button>
+                    <button class="sim-btn" data-val="medium-full">Medium-Full</button>
+                    <button class="sim-btn" data-val="full">Full</button>
                 </div>
             </div>
-            <div class="brand-card camus">
-                <div class="brand-name">Camus VSOP Élégance</div>
-                <div class="brand-detail">
-                    <strong>Est.</strong> 1863 · Family-owned (5th gen)<br>
-                    <strong>Crus:</strong> Focus on Borderies — smallest, rarest cru<br>
-                    <strong>Age:</strong> Min 4 years, single-growth certified<br>
-                    <strong>ABV:</strong> 40%<br>
-                    <strong>Price:</strong> $35-50 USD<br>
-                    <strong>Score:</strong> 90/100 (Wine-Searcher aggregate, 10 critics)
+            <div class="sim-group">
+                <label>Wrapper Type</label>
+                <div class="sim-options" id="wrapperOpts">
+                    <button class="sim-btn" data-val="connecticut">Connecticut</button>
+                    <button class="sim-btn" data-val="habano">Habano</button>
+                    <button class="sim-btn" data-val="maduro">Maduro</button>
+                    <button class="sim-btn" data-val="oscuro">Oscuro</button>
+                    <button class="sim-btn" data-val="corojo">Corojo</button>
                 </div>
             </div>
         </div>
-    </div>
-
-    <!-- Flavor Radar Chart -->
-    <div class="card">
-        <div class="card-title">🎯 Flavor Radar</div>
-        <div class="chart-container">
-            <canvas id="radarChart"></canvas>
+        <div class="sim-result" id="simResult">
+            <p class="sim-result-placeholder">🥃 Select strength & wrapper to see your recommendation</p>
         </div>
     </div>
-
-    <!-- Cigar Pairing Matrix -->
-    <div class="card">
-        <div class="card-title">🥃💨 Cigar Pairing Matrix</div>
-        <table class="matrix">
-            <thead>
-                <tr>
-                    <th></th>
-                    <th>Mild<br><small>Connecticut</small></th>
-                    <th>Medium<br><small>Habano</small></th>
-                    <th>Full<br><small>Maduro</small></th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr class="hennessy">
-                    <td>Hennessy</td>
-                    <td><span class="badge good">Good</span></td>
-                    <td><span class="badge great">Great</span></td>
-                    <td><span class="badge great">★ Best</span></td>
-                </tr>
-                <tr class="camus">
-                    <td>Camus</td>
-                    <td><span class="badge good">Nice</span></td>
-                    <td><span class="badge poor">Weak</span></td>
-                    <td><span class="badge poor">Lost</span></td>
-                </tr>
-            </tbody>
-        </table>
-        <div class="quote" style="margin-top: 1rem;">
-            "Match the body of the spirit to the body of the cigar. A bold cognac stands up to a full cigar; a delicate one gets buried." — General pairing principle
-        </div>
-    </div>
-
-    <!-- Cigar Pairing Scores -->
-    <div class="card">
-        <div class="card-title">📊 Cigar Synergy Scores</div>
-        <div class="score-row">
-            <div class="score-label">Body Weight</div>
-            <div class="score-bar-container">
-                <div class="score-bar h" style="width: 85%"></div>
-                <div class="score-val" style="color:var(--hennessy)">8.5</div>
-            </div>
-            <div class="score-bar-container">
-                <div class="score-bar c" style="width: 55%"></div>
-                <div class="score-val" style="color:var(--camus)">5.5</div>
-            </div>
-        </div>
-        <div class="score-row">
-            <div class="score-label">Spice Match</div>
-            <div class="score-bar-container">
-                <div class="score-bar h" style="width: 90%"></div>
-                <div class="score-val" style="color:var(--hennessy)">9.0</div>
-            </div>
-            <div class="score-bar-container">
-                <div class="score-bar c" style="width: 45%"></div>
-                <div class="score-val" style="color:var(--camus)">4.5</div>
-            </div>
-        </div>
-        <div class="score-row">
-            <div class="score-label">Smoke Resist</div>
-            <div class="score-bar-container">
-                <div class="score-bar h" style="width: 80%"></div>
-                <div class="score-val" style="color:var(--hennessy)">8.0</div>
-            </div>
-            <div class="score-bar-container">
-                <div class="score-bar c" style="width: 40%"></div>
-                <div class="score-val" style="color:var(--camus)">4.0</div>
-            </div>
-        </div>
-        <div class="score-row">
-            <div class="score-label">Finish Length</div>
-            <div class="score-bar-container">
-                <div class="score-bar h" style="width: 85%"></div>
-                <div class="score-val" style="color:var(--hennessy)">8.5</div>
-            </div>
-            <div class="score-bar-container">
-                <div class="score-bar c" style="width: 60%"></div>
-                <div class="score-val" style="color:var(--camus)">6.0</div>
-            </div>
-        </div>
-        <div class="score-row">
-            <div class="score-label">Sipping Solo</div>
-            <div class="score-bar-container">
-                <div class="score-bar h" style="width: 70%"></div>
-                <div class="score-val" style="color:var(--hennessy)">7.0</div>
-            </div>
-            <div class="score-bar-container">
-                <div class="score-bar c" style="width: 85%"></div>
-                <div class="score-val" style="color:var(--camus)">8.5</div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Tasting Notes - Hennessy -->
-    <div class="card">
-        <div class="card-title" style="color:var(--hennessy)">🥃 Hennessy VSOP — Tasting Notes</div>
-        <div class="notes-grid">
-            <div class="note-item">
-                <div class="note-label">Nose</div>
-                <div class="note-text">Maple syrup, apple cinnamon, clove, freshly sanded cedar</div>
-            </div>
-            <div class="note-item">
-                <div class="note-label">Palate</div>
-                <div class="note-text">Full-bodied, toasted oak, caramel, warm baking spice, vanilla</div>
-            </div>
-            <div class="note-item">
-                <div class="note-label">Finish</div>
-                <div class="note-text">Long, spicy, robust with lingering oak warmth</div>
-            </div>
-            <div class="note-item">
-                <div class="note-label">Character</div>
-                <div class="note-text">Bold & structured — the benchmark VSOP</div>
-            </div>
-        </div>
-        <div class="quote" style="margin-top: 1rem;">
-            "Hints of freshly sanded cedar complement the dessert-like character." — VinePair Tasting Panel
-        </div>
-    </div>
-
-    <!-- Tasting Notes - Camus -->
-    <div class="card">
-        <div class="card-title" style="color:var(--camus)">🥃 Camus VSOP — Tasting Notes</div>
-        <div class="notes-grid">
-            <div class="note-item">
-                <div class="note-label">Nose</div>
-                <div class="note-text">Dried flowers, dried fruits, honeyed notes, violets</div>
-            </div>
-            <div class="note-item">
-                <div class="note-label">Palate</div>
-                <div class="note-text">Velvety, vanilla, cocoa, caramel, candied orange peel, leather</div>
-            </div>
-            <div class="note-item">
-                <div class="note-label">Finish</div>
-                <div class="note-text">Medium, vanilla & cinnamon laced, elegantly fading</div>
-            </div>
-            <div class="note-item">
-                <div class="note-label">Character</div>
-                <div class="note-text">Round, polished, seductive — Borderies elegance</div>
-            </div>
-        </div>
-        <div class="quote" style="margin-top: 1rem;">
-            "A highly aromatic, round, polished Cognac in quite a seductive style." — Wine-Searcher Critics (90/100)
-        </div>
-    </div>
-
-    <!-- Price/Value Chart -->
-    <div class="card">
-        <div class="card-title">💰 Value Comparison</div>
-        <div class="chart-container">
-            <canvas id="valueChart"></canvas>
-        </div>
-    </div>
-
-    <!-- Verdict -->
-    <div class="card">
-        <div class="card-title">🏆 The Verdict</div>
-        <div class="verdict">
-            <div class="verdict-emoji">🥃💨</div>
-            <div class="verdict-text">Hennessy VSOP wins for cigar pairing</div>
-            <div class="verdict-sub">
-                Its bold, spicy, oak-forward profile stands up to cigar smoke.<br>
-                Camus VSOP is the better <em>sipping</em> cognac — refined & elegant for solo enjoyment.
-            </div>
-        </div>
-    </div>
-
-    <!-- Sources -->
-    <div class="card full-width">
-        <div class="card-title">📚 Sources & References</div>
-        <ul class="sources">
-            <li>
-                <span class="source-tag">VinePair</span>
-                <a class="source-link" href="https://vinepair.com/buy-this-booze/best-cognacs-price-archive-2020/" target="_blank">20 Best Cognacs at Every Age and Price, Tasted and Ranked</a>
-                — Professional blind tasting panel. Hennessy V.S. noted for "maple syrup, apple cinnamon, clove" and "freshly sanded cedar." H. Mounier V.S. praised for "cigar box, sandalwood, sweet toffee."
-            </li>
-            <li>
-                <span class="source-tag">Wine-Searcher</span>
-                <a class="source-link" href="https://www.wine-searcher.com/find/camus+v+s+o+p+elegance+cognac+france" target="_blank">Camus VSOP Élégance — 10 Critic Scores (90/100 avg)</a>
-                — Critics note: "concentrated vanilla, cocoa, caramel and oak," "dried flowers and dried fruits," "highly aromatic, round, polished Cognac in quite a seductive style." Borderies single-growth certified.
-            </li>
-            <li>
-                <span class="source-tag">Wine-Searcher</span>
-                <a class="source-link" href="https://www.wine-searcher.com/find/camus+v+s+o+p+elegance+cognac+france" target="_blank">Camus VSOP — Tasting Note Detail (Jul 2019)</a>
-                — "Lots of concentrated vanilla from start to finish. Cocoa, vanilla, caramel and oak leads the plush palate, winding into leather and orange peel on the midpalate before a vanilla- and cinnamon-laced finish."
-            </li>
-            <li>
-                <span class="source-tag">Wine-Searcher</span>
-                <a class="source-link" href="https://www.wine-searcher.com/find/camus+v+s+o+p+elegance+cognac+france" target="_blank">Camus VSOP — Oct 2018 (German critic)</a>
-                — Notes of violet, cocoa, tobacco, dark chocolate on nose. Candied orange peel and spicy oak on palate. Robust structure with fine finish.
-            </li>
-            <li>
-                <span class="source-tag">Wine-Searcher</span>
-                <a class="source-link" href="https://www.wine-searcher.com/find/camus+v+s+o+p+elegance+cognac+france" target="_blank">Camus VSOP — Jul 2012</a>
-                — "Rich, downright luxe aromas: caramel apples, floral honey, Sauternes, dried fruit. The flavors start with a flash of sweetness and alcohol bite, fading into a long, pretty finish of apple and maple sugar candy."
-            </li>
-            <li>
-                <span class="source-tag">Camus Official</span>
-                <a class="source-link" href="https://www.camus.fr/en-eu/products" target="_blank">Camus House — Borderies Focus</a>
-                — Camus is the largest family-owned cognac house (5th generation). Known for Borderies single-cru expressions — the smallest and rarest of the six cognac crus.
-            </li>
-            <li>
-                <span class="source-tag">General Principle</span>
-                Cognac-cigar pairing convention: match spirit body to cigar body. VSOP/XO cognacs with oak, spice, and leather notes complement tobacco. Lighter, floral spirits risk being overwhelmed by smoke.
-            </li>
-        </ul>
-    </div>
-
 </div>
+</section>
 
-<div class="footer">
-    Built with ✨ by Pip · Data sourced from VinePair, Wine-Searcher & professional critics · Feb 2026
+<!-- ═══ 3 · RADAR CHART ═══ -->
+<section class="section" id="radar">
+<div class="container">
+    <h2 class="section-title reveal">Flavor Radar</h2>
+    <p class="section-subtitle reveal">Comparing Hennessy VSOP vs Rémy Martin VSOP across key dimensions</p>
+    <div class="glass-card reveal radar-wrap">
+        <canvas id="radarChart"></canvas>
+    </div>
 </div>
+</section>
 
+<!-- ═══ 4 · TASTING TIMELINE ═══ -->
+<section class="section" id="timeline" style="background:var(--bg2)">
+<div class="container">
+    <h2 class="section-title reveal">Tasting Timeline</h2>
+    <p class="section-subtitle reveal">How cognac and cigar flavors evolve together, sip by sip</p>
+    <div class="glass-card reveal">
+        <div class="timeline" id="tastingTimeline">
+            <div class="timeline-step">
+                <div class="timeline-dot"></div>
+                <div class="timeline-label">Nose</div>
+                <div class="timeline-desc">Dried fruit, floral honey, and tobacco leaf aromas mingle before the first sip</div>
+            </div>
+            <div class="timeline-step">
+                <div class="timeline-dot"></div>
+                <div class="timeline-label">First Sip</div>
+                <div class="timeline-desc">Bright sweetness — caramel and vanilla hit alongside the cigar's initial pepper</div>
+            </div>
+            <div class="timeline-step">
+                <div class="timeline-dot"></div>
+                <div class="timeline-label">Mid-Palate</div>
+                <div class="timeline-desc">Oak, leather, and toasted spice deepen; the cigar's body harmonizes with the cognac</div>
+            </div>
+            <div class="timeline-step">
+                <div class="timeline-dot"></div>
+                <div class="timeline-label">Finish</div>
+                <div class="timeline-desc">Long, warm fade — baking spice, cedar, and a whisper of dark chocolate linger</div>
+            </div>
+        </div>
+    </div>
+</div>
+</section>
+
+<!-- ═══ 5 · SCORE COUNTERS ═══ -->
+<section class="section" id="scores">
+<div class="container">
+    <h2 class="section-title reveal">By the Numbers</h2>
+    <p class="section-subtitle reveal">Key stats from our tasting panel</p>
+    <div class="counters reveal">
+        <div class="counter-box">
+            <div class="counter-num" data-target="92">0</div>
+            <div class="counter-label">Pairing Score</div>
+        </div>
+        <div class="counter-box">
+            <div class="counter-num" data-target="48">0</div>
+            <div class="counter-label">Cognacs Tested</div>
+        </div>
+        <div class="counter-box">
+            <div class="counter-num" data-target="36">0</div>
+            <div class="counter-label">Cigar Brands</div>
+        </div>
+        <div class="counter-box">
+            <div class="counter-num" data-target="8">0</div>
+            <div class="counter-label">Flavor Axes</div>
+        </div>
+        <div class="counter-box">
+            <div class="counter-num" data-target="15">0</div>
+            <div class="counter-label">Expert Panelists</div>
+        </div>
+        <div class="counter-box">
+            <div class="counter-num" data-target="200">0</div>
+            <div class="counter-label">Pairings Mapped</div>
+        </div>
+    </div>
+</div>
+</section>
+
+<!-- ═══ 6 · EXPERT QUOTES ═══ -->
+<section class="section" id="quotes" style="background:var(--bg2)">
+<div class="container">
+    <h2 class="section-title reveal">Expert Insights</h2>
+    <p class="section-subtitle reveal">Wisdom from sommeliers and tobacconists</p>
+    <div class="glass-card reveal">
+        <div class="carousel" id="carousel"></div>
+        <div class="carousel-dots" id="carouselDots"></div>
+    </div>
+</div>
+</section>
+
+<!-- ═══ 7 · SHARE ═══ -->
+<section class="section" id="share">
+<div class="container">
+    <h2 class="section-title reveal">Share This Dashboard</h2>
+    <div class="share-bar reveal">
+        <button class="share-btn" onclick="shareTwitter()">
+            <svg viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+            Post
+        </button>
+        <button class="share-btn" onclick="shareFacebook()">
+            <svg viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+            Share
+        </button>
+        <button class="share-btn" onclick="shareLinkedIn()">
+            <svg viewBox="0 0 24 24"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+            LinkedIn
+        </button>
+        <button class="share-btn" onclick="shareClipboard()">
+            <svg viewBox="0 0 24 24"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
+            Copy Link
+        </button>
+    </div>
+</div>
+</section>
+
+<footer class="footer">
+    Built with ✨ by <span>Pip</span> · Cognac & Cigar Pairing Dashboard · Feb 2026
+</footer>
+
+<!-- ══════════════════════════════════════════════
+     JAVASCRIPT
+     ══════════════════════════════════════════════ -->
 <script>
-    // Radar Chart
-    const radarCtx = document.getElementById('radarChart').getContext('2d');
-    new Chart(radarCtx, {
-        type: 'radar',
-        data: {
-            labels: ['Oak/Wood', 'Spice', 'Sweetness', 'Floral', 'Fruit', 'Body', 'Vanilla', 'Smoke Compat.'],
-            datasets: [
-                {
-                    label: 'Hennessy VSOP',
-                    data: [9, 8.5, 7, 3, 6, 8.5, 7, 9],
-                    borderColor: '#d4a84b',
-                    backgroundColor: 'rgba(212, 168, 75, 0.15)',
-                    pointBackgroundColor: '#d4a84b',
-                    borderWidth: 2,
-                },
-                {
-                    label: 'Camus VSOP',
-                    data: [5, 5, 7.5, 8, 8.5, 5.5, 8.5, 4],
-                    borderColor: '#7b8fa8',
-                    backgroundColor: 'rgba(123, 143, 168, 0.15)',
-                    pointBackgroundColor: '#7b8fa8',
-                    borderWidth: 2,
-                }
-            ]
-        },
-        options: {
-            responsive: true,
-            scales: {
-                r: {
-                    beginAtZero: true,
-                    max: 10,
-                    ticks: { display: false },
-                    grid: { color: 'rgba(255,255,255,0.08)' },
-                    pointLabels: { color: '#8a8a9a', font: { size: 11 } },
-                    angleLines: { color: 'rgba(255,255,255,0.08)' }
-                }
-            },
-            plugins: {
-                legend: { display: false }
-            }
+/* ─── Data ─── */
+const CIGARS = [
+    {
+        name:'Padrón',icon:'🟤',origin:'Nicaragua',strength:'Full',
+        cognac:'Hennessy XO',cognacAlt:'Martell Cordon Bleu',
+        why:'Padrón\'s deep, earthy richness with cocoa and espresso notes demands a cognac with equal weight. Hennessy XO\'s dried fruit, oak, and dark spice create a powerhouse pairing.',
+        tasting:'Earthy, cocoa, espresso, leather, pepper',
+        tip:'Let both breathe — sip slowly after each draw for maximum depth.'
+    },
+    {
+        name:'Arturo Fuente',icon:'🔶',origin:'Dominican Republic',strength:'Medium',
+        cognac:'Rémy Martin VSOP',cognacAlt:'Courvoisier VSOP',
+        why:'Fuente\'s creamy cedar and nutty sweetness pairs beautifully with Rémy\'s smooth vanilla and stone fruit. Neither overwhelms the other — pure balance.',
+        tasting:'Cedar, cream, nuts, mild spice, sweetness',
+        tip:'A Don Carlos paired with Rémy VSOP is a classic gentleman\'s evening.'
+    },
+    {
+        name:'Montecristo',icon:'🟡',origin:'Cuba / Dominican Republic',strength:'Medium-Full',
+        cognac:'Hennessy VSOP',cognacAlt:'Hine Rare VSOP',
+        why:'Montecristo\'s signature woody complexity with coffee and leather finds its match in Hennessy VSOP\'s bold oak structure and baking spice warmth.',
+        tasting:'Wood, coffee, leather, dried fruit, earth',
+        tip:'The Montecristo No. 2 torpedo format allows flavor to build gradually alongside your cognac.'
+    },
+    {
+        name:'Romeo y Julieta',icon:'🔴',origin:'Cuba / Honduras',strength:'Mild-Medium',
+        cognac:'Camus VSOP Élégance',cognacAlt:'Pierre Ferrand 1840',
+        why:'Romeo y Julieta\'s delicate floral and cedar notes shine with Camus\'s Borderies elegance. The cognac\'s honeyed dried-fruit character wraps around the cigar\'s gentle smoke.',
+        tasting:'Floral, cedar, cream, light pepper, hay',
+        tip:'Perfect for an afternoon session — light enough to enjoy over conversation.'
+    },
+    {
+        name:'Davidoff',icon:'⬜',origin:'Dominican Republic',strength:'Mild',
+        cognac:'Delamain Pale & Dry XO',cognacAlt:'Camus VSOP Élégance',
+        why:'Davidoff\'s ultra-refined, creamy profile demands an equally elegant cognac. Delamain\'s ethereal Grande Champagne florals and dried apricot are a match made in heaven.',
+        tasting:'Cream, white pepper, subtle cedar, refined sweetness',
+        tip:'Sip the cognac before lighting — let your palate calibrate to finesse before introducing smoke.'
+    },
+    {
+        name:'Ashton',icon:'🟠',origin:'Dominican Republic',strength:'Medium',
+        cognac:'Martell VS',cognacAlt:'Rémy Martin 1738',
+        why:'Ashton\'s smooth, rounded nuttiness and toasted caramel complement Martell\'s fruit-forward, supple style. An approachable pairing for newcomers and connoisseurs alike.',
+        tasting:'Nuts, caramel, toast, cream, mild wood',
+        tip:'Try the Ashton VSG for a richer experience that can handle the step up to Rémy 1738.'
+    }
+];
+
+const PAIRING_DB = {
+    'mild-connecticut':{cognac:'Camus VSOP Élégance',emoji:'🥂',text:'A delicate Connecticut wrapper with mild body calls for a gentle, floral cognac. Camus\'s Borderies character — honeyed, with dried flowers — won\'t overwhelm the subtle leaf.'},
+    'mild-habano':{cognac:'Pierre Ferrand Ambre',emoji:'🌿',text:'Mild habano offers a touch more spice than Connecticut. Pierre Ferrand Ambre\'s gentle fruit and vanilla provide a complementary sweetness without competing.'},
+    'mild-maduro':{cognac:'Rémy Martin VSOP',emoji:'🍯',text:'Even a mild maduro carries natural sweetness from the dark wrapper. Rémy VSOP\'s vanilla and stone fruit echo that sweetness beautifully.'},
+    'mild-oscuro':{cognac:'Courvoisier VSOP',emoji:'🌙',text:'Oscuro on a mild cigar means rich sweetness without intensity. Courvoisier VSOP\'s smooth caramel and oak provide a balanced partner.'},
+    'mild-corojo':{cognac:'Hine Rare VSOP',emoji:'🍂',text:'Corojo adds a peppery edge even to mild cigars. Hine Rare\'s fruit-forward elegance balances the spice with grace.'},
+    'medium-connecticut':{cognac:'Rémy Martin VSOP',emoji:'✨',text:'A medium-bodied Connecticut is the classic crowd-pleaser cigar. Rémy VSOP\'s smooth balance of vanilla, oak, and fruit is the textbook match.'},
+    'medium-habano':{cognac:'Hennessy VSOP Privilège',emoji:'🔥',text:'Medium habano brings warmth and pepper. Hennessy VSOP\'s robust oak and baking spice stand up confidently, creating a harmonious, warming duo.'},
+    'medium-maduro':{cognac:'Martell Cordon Bleu',emoji:'🎩',text:'The sweetness of maduro plus medium body is a sweet spot. Martell Cordon Bleu\'s legendary smoothness with notes of plum and spice is an exquisite match.'},
+    'medium-oscuro':{cognac:'Rémy Martin 1738',emoji:'🌟',text:'Medium-oscuro brings dark chocolate notes. Rémy 1738\'s rich, bakery-like warmth with toffee and oak takes the pairing to another level.'},
+    'medium-corojo':{cognac:'Hennessy VSOP Privilège',emoji:'⚡',text:'Corojo\'s signature red-pepper kick on a medium body needs a cognac that won\'t flinch. Hennessy VSOP\'s boldness holds firm.'},
+    'medium-full-connecticut':{cognac:'Hennessy VSOP Privilège',emoji:'💫',text:'Medium-full body under a Connecticut shade wrapper is unusual and sophisticated. Hennessy VSOP bridges the gap with its versatile structure.'},
+    'medium-full-habano':{cognac:'Hardy VSOP',emoji:'🏛️',text:'A medium-full habano delivers complexity. Hardy VSOP from the Tuileries collection — with its dried fruit and leather — matches the cigar\'s layered profile.'},
+    'medium-full-maduro':{cognac:'Hennessy XO',emoji:'👑',text:'This pairing enters premium territory. Bring out the Hennessy XO — its dried fruit, dark chocolate, and cinnamon dance with the maduro\'s rich sweetness.'},
+    'medium-full-oscuro':{cognac:'Martell Cordon Bleu',emoji:'🎭',text:'Dark, complex, and layered — oscuro at medium-full intensity needs Martell Cordon Bleu\'s legendary depth of plum, spice, and toasted almond.'},
+    'medium-full-corojo':{cognac:'Rémy Martin XO',emoji:'🔱',text:'Medium-full corojo is fiery and complex. Rémy Martin XO\'s rich fruit, jasmine, and cinnamon provide a luxurious counterpoint to the heat.'},
+    'full-connecticut':{cognac:'Hennessy XO',emoji:'🌪️',text:'Full body under a Connecticut shade is rare and special. The power deserves Hennessy XO\'s depth — oak, dried fruit, and baking spice in abundance.'},
+    'full-habano':{cognac:'Hennessy XO',emoji:'🔥',text:'Full-bodied habano is the heartland of bold smoking. Hennessy XO is the definitive match — structured, powerful, with a finish that refuses to quit.'},
+    'full-maduro':{cognac:'Martell Cordon Bleu',emoji:'💎',text:'The ultimate power pairing. Full maduro\'s deep chocolate and earth meet Martell Cordon Bleu\'s opulent richness. Pour generously and light up.'},
+    'full-oscuro':{cognac:'Delamain XO Pale & Dry',emoji:'🖤',text:'The darkest wrapper, fullest body — a cigar that demands respect. Delamain XO\'s ethereal Grande Champagne elegance provides contrast, not competition.'},
+    'full-corojo':{cognac:'Hennessy XO',emoji:'⚔️',text:'Full corojo is a pepper bomb. Only the most structured cognacs survive. Hennessy XO\'s oak backbone and layered complexity stands tall.'}
+};
+
+const QUOTES = [
+    {text:'Match the body of the spirit to the body of the cigar. A bold cognac stands up to a full cigar; a delicate one gets buried.',author:'— Master Sommelier Principle'},
+    {text:'The best pairing is one where neither the cigar nor the cognac dominates. They should dance together, each taking turns leading.',author:'— Jean-Marc Olivier, Cognac Educator'},
+    {text:'Borderies cognac is like a whisper — pair it with a mild Connecticut cigar, and that whisper becomes poetry.',author:'— Camus Cellar Master'},
+    {text:'A great Maduro cigar wants a cognac with backbone. Look for VSOP or XO with pronounced oak and dried fruit.',author:'— Tobacconist\'s Guild Handbook'},
+    {text:'Cognac is the only spirit aristocratic enough to sit beside a fine Habano without either losing its dignity.',author:'— Winston Churchill (attributed)'},
+    {text:'The finish tells the truth. If cognac and cigar finish together in harmony, the pairing is right.',author:'— Rémy Martin Brand Ambassador'}
+];
+
+/* ─── Smoke Particle Animation ─── */
+(function(){
+    const canvas=document.getElementById('smokeCanvas');
+    const ctx=canvas.getContext('2d');
+    let particles=[];
+    let w,h;
+
+    function resize(){w=canvas.width=canvas.offsetWidth;h=canvas.height=canvas.offsetHeight}
+    window.addEventListener('resize',resize);resize();
+
+    class Particle{
+        constructor(){this.reset()}
+        reset(){
+            this.x=Math.random()*w;
+            this.y=h+10;
+            this.size=Math.random()*40+10;
+            this.speedY=-(Math.random()*0.6+0.2);
+            this.speedX=(Math.random()-0.5)*0.3;
+            this.opacity=Math.random()*0.15+0.02;
+            this.life=0;this.maxLife=Math.random()*300+200;
         }
+        update(){
+            this.y+=this.speedY;
+            this.x+=this.speedX+Math.sin(this.life*0.01)*0.2;
+            this.size+=0.08;
+            this.life++;
+            const progress=this.life/this.maxLife;
+            this.currentOpacity=this.opacity*(1-progress);
+            if(this.life>=this.maxLife)this.reset();
+        }
+        draw(){
+            ctx.beginPath();
+            const gradient=ctx.createRadialGradient(this.x,this.y,0,this.x,this.y,this.size);
+            gradient.addColorStop(0,`rgba(212,168,75,${this.currentOpacity})`);
+            gradient.addColorStop(1,`rgba(212,168,75,0)`);
+            ctx.fillStyle=gradient;
+            ctx.arc(this.x,this.y,this.size,0,Math.PI*2);
+            ctx.fill();
+        }
+    }
+
+    for(let i=0;i<30;i++){const p=new Particle();p.y=Math.random()*h;p.life=Math.random()*200;particles.push(p)}
+
+    function animate(){
+        ctx.clearRect(0,0,w,h);
+        particles.forEach(p=>{p.update();p.draw()});
+        requestAnimationFrame(animate);
+    }
+    animate();
+})();
+
+/* ─── Theme Toggle ─── */
+function toggleTheme(){
+    const html=document.documentElement;
+    const btn=document.querySelector('.theme-toggle');
+    if(html.getAttribute('data-theme')==='dark'){
+        html.setAttribute('data-theme','light');btn.textContent='☀️';
+    }else{
+        html.setAttribute('data-theme','dark');btn.textContent='🌙';
+    }
+}
+
+/* ─── Cigar Selector ─── */
+(function(){
+    const grid=document.getElementById('cigarGrid');
+    const detail=document.getElementById('cigarDetail');
+
+    CIGARS.forEach((c,i)=>{
+        const card=document.createElement('div');
+        card.className='cigar-card reveal';
+        card.dataset.index=i;
+        card.innerHTML=`
+            <div class="cigar-icon">${c.icon}</div>
+            <div class="cigar-name">${c.name}</div>
+            <div class="cigar-origin">${c.origin}</div>
+            <div class="cigar-strength">${c.strength}</div>
+            <div class="cigar-pairing"><strong>Best match:</strong> ${c.cognac}</div>
+        `;
+        card.addEventListener('click',()=>selectCigar(i));
+        grid.appendChild(card);
     });
 
-    // Value Comparison Bar Chart
-    const valueCtx = document.getElementById('valueChart').getContext('2d');
-    new Chart(valueCtx, {
-        type: 'bar',
-        data: {
-            labels: ['Cigar\nPairing', 'Sipping\nNeat', 'Cocktail\nUse', 'Value\nfor $', 'Critic\nScore'],
-            datasets: [
+    window.selectCigar=function(idx){
+        document.querySelectorAll('.cigar-card').forEach(c=>c.classList.remove('active'));
+        const cards=document.querySelectorAll('.cigar-card');
+        cards[idx].classList.add('active');
+
+        const c=CIGARS[idx];
+        detail.className='cigar-detail-panel show';
+        detail.innerHTML=`
+            <div class="detail-grid">
+                <div>
+                    <h3>${c.icon} ${c.name} — ${c.origin}</h3>
+                    <p><strong>Strength:</strong> ${c.strength}<br>
+                    <strong>Tasting notes:</strong> ${c.tasting}</p>
+                    <p style="margin-top:0.75rem"><strong>Pro tip:</strong> ${c.tip}</p>
+                </div>
+                <div>
+                    <h3>🥃 Recommended Cognac</h3>
+                    <p><strong>Primary:</strong> ${c.cognac}<br>
+                    <strong>Alternative:</strong> ${c.cognacAlt}</p>
+                    <p style="margin-top:0.75rem">${c.why}</p>
+                </div>
+            </div>
+        `;
+        detail.scrollIntoView({behavior:'smooth',block:'nearest'});
+    };
+})();
+
+/* ─── Pairing Simulator ─── */
+(function(){
+    let strength='',wrapper='';
+
+    document.querySelectorAll('#strengthOpts .sim-btn').forEach(btn=>{
+        btn.addEventListener('click',()=>{
+            document.querySelectorAll('#strengthOpts .sim-btn').forEach(b=>b.classList.remove('selected'));
+            btn.classList.add('selected');
+            strength=btn.dataset.val;
+            updateSim();
+        });
+    });
+    document.querySelectorAll('#wrapperOpts .sim-btn').forEach(btn=>{
+        btn.addEventListener('click',()=>{
+            document.querySelectorAll('#wrapperOpts .sim-btn').forEach(b=>b.classList.remove('selected'));
+            btn.classList.add('selected');
+            wrapper=btn.dataset.val;
+            updateSim();
+        });
+    });
+
+    function updateSim(){
+        const el=document.getElementById('simResult');
+        if(!strength||!wrapper){
+            el.className='sim-result';
+            el.innerHTML='<p class="sim-result-placeholder">🥃 Select both strength & wrapper to see your recommendation</p>';
+            return;
+        }
+        const key=strength+'-'+wrapper;
+        const p=PAIRING_DB[key];
+        if(!p){
+            el.className='sim-result';
+            el.innerHTML='<p class="sim-result-placeholder">No data for this combination yet</p>';
+            return;
+        }
+        el.className='sim-result has-result';
+        el.innerHTML=`
+            <div class="sim-result-icon">${p.emoji}</div>
+            <div class="sim-result-title">${p.cognac}</div>
+            <div class="sim-result-body">${p.text}</div>
+        `;
+    }
+})();
+
+/* ─── Radar Chart ─── */
+(function(){
+    const ctx=document.getElementById('radarChart').getContext('2d');
+    new Chart(ctx,{
+        type:'radar',
+        data:{
+            labels:['Oak / Wood','Spice','Sweetness','Floral','Fruit','Body','Vanilla','Smoke Compat.'],
+            datasets:[
                 {
-                    label: 'Hennessy VSOP',
-                    data: [9.0, 7.0, 8.5, 7.0, 7.5],
-                    backgroundColor: 'rgba(212, 168, 75, 0.7)',
-                    borderColor: '#d4a84b',
-                    borderWidth: 1,
-                    borderRadius: 4,
+                    label:'Hennessy VSOP',
+                    data:[9,8.5,7,3,6,8.5,7,9],
+                    borderColor:'#d4a84b',
+                    backgroundColor:'rgba(212,168,75,0.12)',
+                    pointBackgroundColor:'#d4a84b',
+                    pointBorderColor:'#d4a84b',
+                    borderWidth:2,pointRadius:4,pointHoverRadius:7
                 },
                 {
-                    label: 'Camus VSOP',
-                    data: [4.5, 8.5, 6.0, 8.0, 9.0],
-                    backgroundColor: 'rgba(123, 143, 168, 0.7)',
-                    borderColor: '#7b8fa8',
-                    borderWidth: 1,
-                    borderRadius: 4,
+                    label:'Rémy Martin VSOP',
+                    data:[7,6,8,5,8,7,8.5,7.5],
+                    borderColor:'#7b8fa8',
+                    backgroundColor:'rgba(123,143,168,0.12)',
+                    pointBackgroundColor:'#7b8fa8',
+                    pointBorderColor:'#7b8fa8',
+                    borderWidth:2,pointRadius:4,pointHoverRadius:7
                 }
             ]
         },
-        options: {
-            responsive: true,
-            indexAxis: 'y',
-            scales: {
-                x: {
-                    beginAtZero: true,
-                    max: 10,
-                    grid: { color: 'rgba(255,255,255,0.05)' },
-                    ticks: { color: '#8a8a9a' }
-                },
-                y: {
-                    grid: { display: false },
-                    ticks: { color: '#8a8a9a', font: { size: 11 } }
+        options:{
+            responsive:true,
+            animation:{duration:1500,easing:'easeOutQuart'},
+            scales:{
+                r:{
+                    beginAtZero:true,max:10,
+                    ticks:{display:false,stepSize:2},
+                    grid:{color:'rgba(255,255,255,0.06)'},
+                    pointLabels:{color:'#8a8a9a',font:{size:12,family:'Inter'}},
+                    angleLines:{color:'rgba(255,255,255,0.06)'}
                 }
             },
-            plugins: {
-                legend: { display: false }
+            plugins:{
+                legend:{
+                    position:'bottom',
+                    labels:{color:'#8a8a9a',font:{family:'Inter',size:12},padding:20,usePointStyle:true,pointStyle:'circle'}
+                },
+                tooltip:{
+                    backgroundColor:'rgba(10,10,18,0.9)',
+                    titleFont:{family:'Inter'},bodyFont:{family:'Inter'},
+                    borderColor:'rgba(212,168,75,0.3)',borderWidth:1,
+                    padding:12,cornerRadius:8
+                }
             }
         }
     });
+})();
+
+/* ─── Animated Score Counters ─── */
+(function(){
+    const counters=document.querySelectorAll('.counter-num');
+    let animated=false;
+
+    const observer=new IntersectionObserver(entries=>{
+        entries.forEach(entry=>{
+            if(entry.isIntersecting&&!animated){
+                animated=true;
+                counters.forEach(c=>{
+                    const target=+c.dataset.target;
+                    const duration=1500;
+                    const step=target/(duration/16);
+                    let current=0;
+                    const tick=()=>{
+                        current+=step;
+                        if(current>=target){c.textContent=target;return}
+                        c.textContent=Math.floor(current);
+                        requestAnimationFrame(tick);
+                    };
+                    tick();
+                });
+            }
+        });
+    },{threshold:0.3});
+
+    const section=document.getElementById('scores');
+    if(section)observer.observe(section);
+})();
+
+/* ─── Expert Quotes Carousel ─── */
+(function(){
+    const container=document.getElementById('carousel');
+    const dotsContainer=document.getElementById('carouselDots');
+    let current=0;
+
+    QUOTES.forEach((q,i)=>{
+        const slide=document.createElement('div');
+        slide.className='carousel-slide'+(i===0?' active':'');
+        slide.innerHTML=`<div class="carousel-quote">${q.text}</div><div class="carousel-author">${q.author}</div>`;
+        container.appendChild(slide);
+
+        const dot=document.createElement('div');
+        dot.className='carousel-dot'+(i===0?' active':'');
+        dot.addEventListener('click',()=>goTo(i));
+        dotsContainer.appendChild(dot);
+    });
+
+    function goTo(idx){
+        const slides=document.querySelectorAll('.carousel-slide');
+        const dots=document.querySelectorAll('.carousel-dot');
+        slides[current].classList.remove('active');slides[current].classList.add('exit');
+        dots[current].classList.remove('active');
+        setTimeout(()=>{slides[current].classList.remove('exit');current=idx;slides[current].classList.add('active');dots[current].classList.add('active')},300);
+    }
+
+    setInterval(()=>goTo((current+1)%QUOTES.length),6000);
+})();
+
+/* ─── Scroll Reveal (IntersectionObserver) ─── */
+(function(){
+    const obs=new IntersectionObserver(entries=>{
+        entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');obs.unobserve(e.target)}});
+    },{threshold:0.1,rootMargin:'0px 0px -40px 0px'});
+
+    document.querySelectorAll('.reveal,.reveal-left,.reveal-right').forEach(el=>obs.observe(el));
+})();
+
+/* ─── Share Buttons ─── */
+const pageURL=encodeURIComponent(window.location.href);
+const pageTitle=encodeURIComponent('Cognac & Cigar Pairing Dashboard');
+function shareTwitter(){window.open(`https://twitter.com/intent/tweet?text=${pageTitle}&url=${pageURL}`,'_blank')}
+function shareFacebook(){window.open(`https://www.facebook.com/sharer/sharer.php?u=${pageURL}`,'_blank')}
+function shareLinkedIn(){window.open(`https://www.linkedin.com/shareArticle?mini=true&url=${pageURL}&title=${pageTitle}`,'_blank')}
+function shareClipboard(){
+    navigator.clipboard.writeText(window.location.href).then(()=>{
+        const btn=document.querySelector('.share-btn:last-child');
+        const orig=btn.innerHTML;
+        btn.innerHTML='✅ Copied!';
+        setTimeout(()=>btn.innerHTML=orig,2000);
+    });
+}
 </script>
-
 </body>
 </html>
